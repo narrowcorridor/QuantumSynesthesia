@@ -1,0 +1,62 @@
+PAINTING REMOTE - SETUP
+=======================
+You have 2 pages:
+  index.html   = the iPad page (draws the animation full screen)
+  remote.html  = the phone page (the QR code opens this one)
+All 4 animations (Pixel Towers, Lava Lamp, Waves, Digital Rain) are drawn live by the iPad. There are no video files.
+
+TRY IT FIRST (no setup)
+  Open index.html and remote.html in two tabs of the SAME browser (through a web server or the host below).
+  Tapping a button or moving a slider on remote changes index.
+
+STEP 1 - Free database (so a phone can control the iPad)
+  1. Go to console.firebase.google.com and sign in with a Google account.
+  2. Create a project (any name). Turn Google Analytics off.
+  3. Left menu: Build > Realtime Database > Create Database. Pick "Start in locked mode".
+  4. Copy the database address shown at the top (looks like https://something-default-rtdb.firebaseio.com).
+  5. Open the "Rules" tab, delete everything, paste this, then Publish:
+
+{
+  "rules": {
+    "painting": {
+      ".read": true,
+      "current": {
+        ".write": true,
+        ".validate": "newData.isString() && newData.val().length < 40"
+      },
+      "settings": {
+        "$anim": {
+          ".write": true,
+          "$key": { ".validate": "(newData.isNumber() && newData.val() >= -400 && newData.val() <= 400) || (newData.isString() && newData.val().length < 20)" }
+        }
+      }
+    }
+  }
+}
+
+STEP 2 - Paste the address
+  Open config.js, replace PASTE_YOUR_DATABASE_URL_HERE with the address from step 1.
+  Keep the quotes. No slash at the end.
+
+STEP 3 - Put the files on a free website
+  Easiest: GitHub Pages.
+  1. Make a free account at github.com, create a new public repository.
+  2. Upload everything in this folder.
+  3. Settings > Pages > Source: "Deploy from a branch", branch main, folder / (root). Save.
+  4. After a minute your site is at https://YOURNAME.github.io/REPONAME/
+     iPad page:   https://YOURNAME.github.io/REPONAME/
+     Phone page:  https://YOURNAME.github.io/REPONAME/remote.html
+
+STEP 4 - The QR code
+  Search "free QR code generator", paste the PHONE page address, download the image, print it.
+
+STEP 5 - The iPad
+  1. Open the iPad page in Safari. Share > Add to Home Screen, then open it from the home icon (full screen).
+  2. Settings > Accessibility > Guided Access > turn on. Triple-click the side/home button in the page to lock it.
+  3. Settings > Display & Brightness > Auto-Lock > Never. Keep the iPad plugged in.
+
+NOTES
+  - The iPad draws everything live, so it should be a fairly recent iPad. Older ones may look choppy.
+  - Everyone who scans the QR code controls the same animation. The last change wins.
+  - Anyone who knows the phone page address can change the animation. They cannot change anything else.
+  - To change which animations are listed or their order, edit the ANIMATIONS list in config.js.

@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Painting remote</title>
+<style>
+  body{margin:0;background:#111;color:#fff;font-family:-apple-system,Segoe UI,Roboto,sans-serif}
+  header{padding:12px 16px 2px;display:flex;align-items:baseline;gap:10px}
+  h1{margin:0;font-size:20px}
+  #status{font-size:12px;color:#9a9}
+  #demo{margin:6px 16px 0;padding:6px 10px;border-radius:8px;background:#402;font-size:11px;display:none}
+  #list{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 16px 10px}
+  button.anim{font-size:16px;font-weight:700;padding:12px 10px;border-radius:12px;border:2px solid #333;background:#222;color:#fff;text-align:center}
+  button.anim.on{border-color:#ff9a2e;background:#3a2410}
+  button.anim.on::after{content:" \25B6";font-size:12px;color:#ff9a2e}
+  #panel{margin:0 10px 16px;padding:10px 12px 12px;border-radius:14px;background:#1b1b22;display:none}
+  #phead{display:flex;justify-content:space-between;align-items:center;margin-bottom:2px}
+  #ptitle{margin:0;font-size:15px}
+  #reset{padding:6px 12px;font-size:12px;border-radius:8px;border:1px solid #444;background:#222;color:#ddd}
+  #ctl{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px}
+  .c{min-width:0}
+  .c.wide{grid-column:1/-1}
+  .row{margin:6px 0 0;font-size:12px;font-weight:600;display:flex;justify-content:space-between;gap:4px}
+  .row span.v{color:#ff9a2e;font-weight:700;white-space:nowrap}
+  input[type=range]{width:100%;height:24px;margin:2px 0 0}
+  .pals{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:4px}
+  .pal{height:28px;border-radius:8px;border:2px solid #333;padding:0;cursor:pointer}
+  .pal.on{border-color:#fff}
+</style></head><body>
+<header><h1 id="title"></h1><div id="status">connecting&hellip;</div></header>
+<div id="demo">Test mode: set up the database (SETUP.txt) so this controls the iPad.</div>
+<div id="list"></div>
+<div id="panel"><div id="phead"><h2 id="ptitle"></h2><button id="reset">Reset</button></div><div id="ctl"></div></div>
+<script src="config.js"></script>
+<script src="noise4.js"></script>
+<script src="towers.js"></script>
+<script src="lava.js"></script>
+<script src="waves.js"></script>
+<script src="rain.js"></script>
+<script src="controls.js"></script>
+<script src="shared.js"></script>
+<script>
+(function(){
+  var C = window.PAINTING, list = document.getElementById("list"), st = document.getElementById("status"), panel = document.getElementById("panel");
+  document.getElementById("title").textContent = C.TITLE;
+  if (Sync.demo) document.getElementById("demo").style.display = "block";
+  var btns = {}, current = null, T = {}, busy = 0, timer = 0, built = null, widgets = {};
+  C.ANIMATIONS.forEach(function(a){
+    var b = document.createElement("button"); b.className = "anim"; b.textContent = a.name;
+    b.onclick = function(){ select(a.id); Sync.setCurrent(a.id).catch(function(){ st.textContent = "Could not reach the painting. Try again."; }); };
+    list.appendChild(b); btns[a.id] = b;
+  });
+  function name(id){ return C.ANIMATIONS.filter(function(a){ return a.id === id; })[0].name; }
+  function select(id){
+    if (!ANIMS[id]) id = C.ANIMATIONS[0].id;
+    Object.keys(btns).forEach(function(k){ btns[k].classList.toggle("on", k === id); });
+    if (id !== current) { current = id; T = animDefaults(id); build(id); }
+    panel.style.display = "block";
+  }
+  function send(){ clearTimeout(timer); timer = setTimeout(function(){ Sync.setSettings(current, T).catch(function(){}); }, 80); }
+  function build(id){
+    var box = document.getElementById("ctl"); box.innerHTML = ""; widgets = {};
+    document.getElementById("ptitle").textContent = name(id);
+    ANIMS[id].controls.forEach(function(c){
+      var wrap = document.createElement("div"); wrap.className = "c" + (c.type === "palettes" ? " wide" : ""); box.appendChild(wrap);
+      var row = document.createElement("div"); row.className = "row";
+      row.innerHTML = '<div>' + c.label + '</div><div><span class="arrow" style="display:none;margin-right:4px">\u279C</span><span class="v"></span></div>';
+      wrap.appendChild(row);
+      if (c.type === "palettes") {
+        var pals = document.createElement("div"); pals.className = "pals"; wrap.appendChild(pals); var pb = {};
+        Object.keys(window[ANIMS[id].mod].PALETTES).forEach(function(nm){
+          var cols = window[ANIMS[id].mod].PALETTES[nm], b = document.createElement("button"); b.className = "pal"; b.title = nm;
+          b.style.background = "linear-gradient(90deg," + [0,2,4,6,8,10].map(function(i){ var q = cols[i]; return "rgb(" + Math.round(q[0]) + "," + Math.round(q[1]) + "," + Math.round(q[2]) + ")"; }).join(",") + ")";
+          b.onclick = function(){ T.palette = nm; refresh(); send(); };
+          pals.appendChild(b); pb[nm] = b;
+        });
+        widgets[c.key] = { row: row, pals: pb, c: c };
+        row.querySelector(".v").style.display = "none";
+        return;
+      }
+      var inp = document.createElement("input"); inp.type = "range"; inp.min = c.min; inp.max = c.max; inp.step = c.step; inp.title = c.lo + " \u2194 " + c.hi; wrap.appendChild(inp);
+      inp.addEventListener("input", function(){ T[c.key] = parseFloat(inp.value); busy = Date.now(); refresh(); send(); });
+      inp.addEventListener("change", function(){ busy = 0; });
+      widgets[c.key] = { row: row, inp: inp, c: c };
+      if (c.arrow) row.querySelector(".arrow").style.display = "inline-block";
+    });
+    refresh();
+  }
+  function refresh(){
+    Object.keys(widgets).forEach(function(k){
+      var w = widgets[k], c = w.c;
+      if (w.pals) { Object.keys(w.pals).forEach(function(n){ w.pals[n].classList.toggle("on", n === T.palette); }); return; }
+      if (!busy) w.inp.value = T[k];
+      w.row.querySelector(".v").textContent = fmtValue(c.fmt, T[k]);
+      if (c.arrow) w.row.querySelector(".arrow").style.transform = "rotate(" + (-T[k]) + "deg)";
+    });
+  }
+  document.getElementById("reset").onclick = function(){ T = animDefaults(current); busy = 0; refresh(); send(); };
+  Sync.listen(function(s){
+    select(s.current || C.ANIMATIONS[0].id);
+    var mine = s.settings && s.settings[current];
+    if (mine && !(busy && Date.now() - busy < 1500)) { T = Object.assign(animDefaults(current), mine); busy = 0; refresh(); }
+  }, function(ok){ st.textContent = ok ? "connected" : "reconnecting…"; });
+})();
+</script></body></html>

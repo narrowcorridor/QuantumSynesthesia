@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Painting player</title>
+<style>
+  html,body{margin:0;height:100%;background:#000;overflow:hidden}
+  canvas{position:fixed;left:0;top:0;width:100%;height:100%;background:#000;transition:opacity .4s}
+  #msg{position:fixed;left:0;right:0;bottom:8px;text-align:center;color:#333;font:14px sans-serif}
+</style></head><body>
+<div id="msg"></div>
+<script src="config.js"></script>
+<script src="noise4.js"></script>
+<script src="towers.js"></script>
+<script src="lava.js"></script>
+<script src="waves.js"></script>
+<script src="rain.js"></script>
+<script src="controls.js"></script>
+<script src="shared.js"></script>
+<script>
+(function(){
+  var C = window.PAINTING, msg = document.getElementById("msg");
+  var current = null, runner = null, cv = null, settings = {}, cur = {}, token = 0;
+  function merged(id){ return Object.assign(animDefaults(id), settings[id] || {}); }
+  function show(id){
+    if (!ANIMS[id]) id = C.ANIMATIONS[0].id;
+    if (id === current) return;
+    current = id; var my = ++token;
+    try { localStorage.setItem("painting-last", id); } catch(_){}
+    cur = merged(id);
+    if (cv) cv.style.opacity = 0;
+    setTimeout(function(){
+      if (my !== token) return;
+      if (runner) { runner.stop(); runner = null; }
+      if (cv) cv.remove();
+      cv = document.createElement("canvas"); cv.style.opacity = 0;       // a fresh canvas each time (a canvas can't switch drawing modes)
+      document.body.insertBefore(cv, msg);
+      try { runner = window[ANIMS[id].mod].start(cv, function(){ return cur; }); } catch (e) { msg.textContent = "Could not start this animation here."; }
+      requestAnimationFrame(function(){ cv.style.opacity = 1; });
+    }, cv ? 400 : 0);
+  }
+  var last = null; try { last = localStorage.getItem("painting-last"); } catch(_){}   // still works with no internet
+  show(last);
+  Sync.listen(function(s){
+    settings = s.settings || {};
+    if (s.current) show(s.current);
+    if (current) cur = merged(current);
+  }, function(){});
+})();
+</script></body></html>
