@@ -9,7 +9,8 @@ window.PAINTING = {
     { id: "towers", name: "Pixel Towers" },
     { id: "lava",   name: "Lava Lamp" },
     { id: "waves",  name: "Waves" },
-    { id: "rain",   name: "Digital Rain" }
+    { id: "rain",   name: "Digital Rain" },
+    { id: "white",  name: "Bright White" }
   ],
 
   TITLE: "Painting"

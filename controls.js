@@ -25,6 +25,11 @@
       r("jitter", "Jitteriness", 0, 1, 0.02, "smooth", "jittery", "pct"),
       r("speed", "Animation speed", 0, 3, 0.05, "paused", "fast", "speed")
     ].concat(COLOR) },
+    white: { mod: "White", controls: [
+      r("brightness", "Brightness", 0.1, 1, 0.02, "dim", "full white", "pct"),
+      r("warmth", "Warmth", -1, 1, 0.05, "cool white", "warm white", "num"),
+      r("breathe", "Slow breathing glow", 0, 1, 0.02, "steady", "pulsing", "pct")
+    ] },
     rain: { mod: "Rain", controls: [
       r("speed", "Fall speed", 0, 3, 0.05, "paused", "fast", "speed"),
       r("size", "Character size", 0, 1, 0.02, "small", "big", "pct"),
