@@ -20,15 +20,18 @@ STEP 1 - Free database (so a phone can control the iPad)
   "rules": {
     "painting": {
       ".read": true,
-      "current": {
-        ".write": true,
-        ".validate": "newData.isString() && newData.val().length < 40"
-      },
-      "settings": {
-        "$anim": {
+      "$p": {
+        "current": {
           ".write": true,
-          "$key": { ".validate": "(newData.isNumber() && newData.val() >= -400 && newData.val() <= 400) || (newData.isString() && newData.val().length < 20)" }
-        }
+          ".validate": "newData.isString() && newData.val().length < 40"
+        },
+        "settings": {
+          "$anim": {
+            ".write": true,
+            "$key": { ".validate": "(newData.isNumber() && newData.val() >= -400 && newData.val() <= 400) || (newData.isString() && newData.val().length < 20)" }
+          }
+        },
+        "$other": { ".validate": false }
       }
     }
   }
@@ -44,11 +47,13 @@ STEP 3 - Put the files on a free website
   2. Upload everything in this folder.
   3. Settings > Pages > Source: "Deploy from a branch", branch main, folder / (root). Save.
   4. After a minute your site is at https://YOURNAME.github.io/REPONAME/
-     iPad page:   https://YOURNAME.github.io/REPONAME/
-     Phone page:  https://YOURNAME.github.io/REPONAME/remote.html
+     Each painting has its own number after ?p=  (1, 2, 3 ...):
+     iPad / phone in the frame:  https://YOURNAME.github.io/REPONAME/?p=1
+     Phone page (QR code):       https://YOURNAME.github.io/REPONAME/remote.html?p=1
+     Painting 2 uses ?p=2, painting 3 uses ?p=3.
 
 STEP 4 - The QR code
-  Search "free QR code generator", paste the PHONE page address, download the image, print it.
+  Search "free QR code generator". Make ONE QR code per painting: paste that painting's phone page address (the remote.html?p=... one), download the image, print it.
 
 STEP 5 - The iPad
   1. Open the iPad page in Safari. Share > Add to Home Screen, then open it from the home icon (full screen).
@@ -57,6 +62,8 @@ STEP 5 - The iPad
 
 NOTES
   - The iPad draws everything live, so it should be a fairly recent iPad. Older ones may look choppy.
-  - Everyone who scans the QR code controls the same animation. The last change wins.
+  - Everyone who scans a painting's QR code controls that painting. The last change wins.
+  - Each painting is separate: changing painting 1 does not change painting 2.
   - Anyone who knows the phone page address can change the animation. They cannot change anything else.
   - To change which animations are listed or their order, edit the ANIMATIONS list in config.js.
+  - To give a painting only some animations, edit its "animations" list under PAINTINGS in config.js.

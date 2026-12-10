@@ -13,5 +13,13 @@ window.PAINTING = {
     { id: "white",  name: "Bright White" }
   ],
 
+  // One entry per painting. The number is what goes after ?p= in the web address.
+  // "animations" = which ones that painting offers (leave it out to offer all of them).
+  PAINTINGS: {
+    "1": { name: "Frame 1 (iPad 1)", animations: ["towers", "lava", "waves", "rain", "white"] },
+    "2": { name: "Frame 2 (iPad 2)", animations: ["towers", "lava", "waves", "rain", "white"] },
+    "3": { name: "Frame 3 (phone)",  animations: ["towers", "lava", "waves", "rain", "white"] }
+  },
+
   TITLE: "Painting"
 };

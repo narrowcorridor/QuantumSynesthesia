@@ -42,18 +42,18 @@
 <script src="shared.js"></script>
 <script>
 (function(){
-  var C = window.PAINTING, list = document.getElementById("list"), st = document.getElementById("status"), panel = document.getElementById("panel");
-  document.getElementById("title").textContent = C.TITLE;
+  var C = window.PAINTING, LIST = Sync.animations(), list = document.getElementById("list"), st = document.getElementById("status"), panel = document.getElementById("panel");
+  document.getElementById("title").textContent = Sync.title(); document.title = Sync.title();
   if (Sync.demo) document.getElementById("demo").style.display = "block";
   var btns = {}, current = null, T = {}, busy = 0, timer = 0, built = null, widgets = {};
-  C.ANIMATIONS.forEach(function(a){
+  LIST.forEach(function(a){
     var b = document.createElement("button"); b.className = "anim"; b.textContent = a.name;
     b.onclick = function(){ select(a.id); Sync.setCurrent(a.id).catch(function(){ st.textContent = "Could not reach the painting. Try again."; }); };
     list.appendChild(b); btns[a.id] = b;
   });
-  function name(id){ return C.ANIMATIONS.filter(function(a){ return a.id === id; })[0].name; }
+  function name(id){ return LIST.filter(function(a){ return a.id === id; })[0].name; }
   function select(id){
-    if (!ANIMS[id]) id = C.ANIMATIONS[0].id;
+    if (!ANIMS[id] || !btns[id]) id = LIST[0].id;
     Object.keys(btns).forEach(function(k){ btns[k].classList.toggle("on", k === id); });
     if (id !== current) { current = id; T = animDefaults(id); build(id); }
     panel.style.display = "block";
@@ -98,7 +98,7 @@
   }
   document.getElementById("reset").onclick = function(){ T = animDefaults(current); busy = 0; refresh(); send(); };
   Sync.listen(function(s){
-    select(s.current || C.ANIMATIONS[0].id);
+    select(s.current || LIST[0].id);
     var mine = s.settings && s.settings[current];
     if (mine && !(busy && Date.now() - busy < 1500)) { T = Object.assign(animDefaults(current), mine); busy = 0; refresh(); }
   }, function(ok){ st.textContent = ok ? "connected" : "reconnecting…"; });

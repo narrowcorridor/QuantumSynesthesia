@@ -21,14 +21,16 @@
 <script src="shared.js"></script>
 <script>
 (function(){
-  var C = window.PAINTING, msg = document.getElementById("msg");
+  var C = window.PAINTING, msg = document.getElementById("msg"), LIST = Sync.animations(), KEY = "painting-last-" + Sync.id;
+  function ok(id){ return LIST.some(function(a){ return a.id === id; }); }
+  document.title = Sync.title();
   var current = null, runner = null, cv = null, settings = {}, cur = {}, token = 0;
   function merged(id){ return Object.assign(animDefaults(id), settings[id] || {}); }
   function show(id){
-    if (!ANIMS[id]) id = C.ANIMATIONS[0].id;
+    if (!ANIMS[id] || !ok(id)) id = LIST[0].id;
     if (id === current) return;
     current = id; var my = ++token;
-    try { localStorage.setItem("painting-last", id); } catch(_){}
+    try { localStorage.setItem(KEY, id); } catch(_){}
     cur = merged(id);
     if (cv) cv.style.opacity = 0;
     setTimeout(function(){
@@ -41,7 +43,7 @@
       requestAnimationFrame(function(){ cv.style.opacity = 1; });
     }, cv ? 400 : 0);
   }
-  var last = null; try { last = localStorage.getItem("painting-last"); } catch(_){}   // still works with no internet
+  var last = null; try { last = localStorage.getItem(KEY); } catch(_){}   // still works with no internet
   show(last);
   Sync.listen(function(s){
     settings = s.settings || {};
